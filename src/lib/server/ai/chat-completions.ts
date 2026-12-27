@@ -230,19 +230,22 @@ export function completionProvider(opts: CompletionOptions): ChatProvider {
 
       let content = "";
       let finishReason: string | undefined;
+      let receivedDone = false;
       let usage: { promptTokens?: number; completionTokens?: number } | undefined;
 
       try {
         for await (const data of parseSSEData(response, signal)) {
-          if (data === "[DONE]") break;
-          let parsed: {
+          if (data === "[DONE]") {
+            receivedDone = true;
+            break;
+          }
+          const parsed = JSON.parse(data) as {
+            error?: unknown;
             choices?: Array<{ delta?: { content?: unknown }; finish_reason?: unknown }>;
             usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
           };
-          try {
-            parsed = JSON.parse(data);
-          } catch {
-            continue;
+          if (parsed?.error != null || parsed?.choices?.[0]?.finish_reason === "error") {
+            throw new ProviderError("provider_response", label + " interrumpió la respuesta");
           }
           const delta = parsed?.choices?.[0]?.delta?.content;
           if (typeof delta === "string" && delta.length > 0) {
@@ -266,6 +269,10 @@ export function completionProvider(opts: CompletionOptions): ChatProvider {
         throw new ProviderError("provider_response", "Respuesta en streaming no válida de " + label);
       }
 
+      signal.throwIfAborted();
+      if (!receivedDone && !finishReason?.trim()) {
+        throw new ProviderError("provider_response", label + " interrumpió la respuesta");
+      }
       if (!content.trim()) {
         throw new ProviderError("provider_response", label + " devolvió una respuesta vacía");
       }

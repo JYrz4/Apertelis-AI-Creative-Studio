@@ -281,3 +281,45 @@ test('streaming live SSE/NDJSON funciona y abortar a mitad reembolsa créditos s
   assert.equal(ollamaDone.data.simulated, false);
   assert.equal(ollamaDone.data.tokensRemaining, 80);
 });
+
+for (const [provider, failure, tail] of [
+  ['openai-compatible', 'EOF', ''],
+  ['ollama', 'EOF', ''],
+  ['openai-compatible', 'error antes del cierre', 'data: {"error":{"message":"failed"}}\n\ndata: [DONE]\n\n'],
+  ['openai-compatible', 'JSON roto', 'data: {"choices":\n\ndata: [DONE]\n\n'],
+  ['ollama', 'error al cerrar', '{"error":"failed","done":true}\n'],
+]) {
+  test('GP-QA-001 · ' + failure + ' de ' + provider + ' revierte el turno', async t => {
+    const instance = localApp();
+    const sse = provider === 'openai-compatible';
+    const server = createServer(async (req, res) => {
+      for await (const _ of req) {}
+      res.setHeader('content-type', sse ? 'text/event-stream' : 'application/x-ndjson');
+      res.end((sse ? 'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+        : '{"message":{"content":"partial"},"done":false}\n') + tail);
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(async () => {
+      await instance.dispose();
+      server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    });
+    instance.migrate();
+    await instance.start({
+      LUMORA_CHAT_MODE: 'live', LUMORA_CHAT_PROVIDER: provider,
+      LOCAL_CHAT_URL: 'http://127.0.0.1:' + server.address().port + (sse ? '/v1' : ''),
+      LOCAL_CHAT_MODEL: 'fixture-stream',
+    });
+    const client = instance.client();
+    await client.request('/api/me');
+    const balance = async () => (await (await client.request('/api/credits')).json()).tokensRemaining;
+    const before = await balance();
+    const events = await readSSE(await client.request('/api/chat', {
+      method: 'POST', json: { message: 'Interrupted', stream: true },
+    }));
+    assert.ok(events.some(e => e.event === 'delta'));
+    const { conversations } = await (await client.request('/api/conversations?summary=1')).json();
+    assert.deepEqual([events.at(-1).event, await balance(), conversations.length], ['error', before, 0]);
+  });
+}

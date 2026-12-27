@@ -176,20 +176,26 @@ export function localChatProvider(kind: "ollama" | "openai-compatible"): ChatPro
       let content = "";
       let promptTokens: number | undefined;
       let completionTokens: number | undefined;
+      let completed = false;
       try {
         for await (const raw of parseNDJSONLines(response, signal)) {
           const chunk = raw as {
+            error?: unknown;
             message?: { content?: unknown };
             done?: boolean;
             prompt_eval_count?: unknown;
             eval_count?: unknown;
           };
+          if (chunk?.error != null) {
+            throw new ProviderError("provider_response", "Ollama interrumpió la respuesta");
+          }
           const piece = chunk?.message?.content;
           if (typeof piece === "string" && piece.length > 0) {
             content += piece;
             yield { type: "delta", text: piece };
           }
-          if (chunk?.done) {
+          if (chunk?.done === true) {
+            completed = true;
             promptTokens = typeof chunk.prompt_eval_count === "number" ? chunk.prompt_eval_count : undefined;
             completionTokens = typeof chunk.eval_count === "number" ? chunk.eval_count : undefined;
             break;
@@ -200,6 +206,10 @@ export function localChatProvider(kind: "ollama" | "openai-compatible"): ChatPro
         if (signal.aborted) throw new ProviderError("provider_timeout", "Ollama no respondio a tiempo");
         if (error instanceof ProviderError) throw error;
         throw new ProviderError("provider_response", "Respuesta en streaming no válida de Ollama");
+      }
+      signal.throwIfAborted();
+      if (!completed) {
+        throw new ProviderError("provider_response", "Ollama interrumpió la respuesta");
       }
       if (!content.trim()) {
         throw new ProviderError("provider_response", "Ollama devolvió una respuesta vacía");
