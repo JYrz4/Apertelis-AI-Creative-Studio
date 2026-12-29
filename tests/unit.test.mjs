@@ -169,3 +169,22 @@ test('la autoridad permitida no depende de Origin ni de forwarded headers', () =
     else process.env.LUMORA_TRUSTED_ORIGIN = previous;
   }
 });
+
+for (const [format, parse, body] of [
+  ['SSE', parseSSEData, 'data: 1\n\ndata: 2\n\n'],
+  ['NDJSON', parseNDJSONLines, '1\n2\n'],
+]) {
+  test('GP-QA-001 · cancelar descarta el resto del bloque ' + format, async () => {
+    const controller = new AbortController();
+    const stream = parse(new Response(body), controller.signal);
+    await stream.next();
+    controller.abort();
+    await assert.rejects(stream.next(), { name: 'AbortError' });
+  });
+}
+
+test('GP-QA-001 · SSE une los campos data del mismo evento', async () => {
+  const response = new Response('data: {"choices":\r\n: comment\r\ndata: []}\r\n\r\ndata: [DONE]\n\n');
+  const events = await Array.fromAsync(parseSSEData(response, AbortSignal.timeout(2000)));
+  assert.deepEqual(events, ['{"choices":\n[]}', '[DONE]']);
+});

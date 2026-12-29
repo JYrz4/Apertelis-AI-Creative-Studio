@@ -53,15 +53,15 @@ try {
   runMigrate(freshStore);
   const freshDb = new DatabaseSync(storePath(freshStore), { readOnly: true });
   const applied = freshDb.prepare('SELECT name FROM schema_migrations ORDER BY name').all().map(r => r.name);
-  assert.deepEqual(applied, ['001_initial.sql', '002_image_jobs.sql', '003_studio_consolidation.sql', '004_image_job_resolved_seed.sql']);
+  assert.deepEqual(applied, ['001_initial.sql', '002_image_jobs.sql', '003_studio_consolidation.sql', '004_image_job_resolved_seed.sql', '005_credit_reservations.sql']);
   const tables = freshDb.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => r.name);
-  for (const expected of ['users', 'principals', 'sessions', 'credits', 'conversations', 'messages', 'images', 'image_jobs', 'attachments', 'saved_prompts', 'rate_limits']) {
+  for (const expected of ['users', 'principals', 'sessions', 'credits', 'credit_reservations', 'conversations', 'messages', 'images', 'image_jobs', 'attachments', 'saved_prompts', 'rate_limits']) {
     assert.ok(tables.includes(expected), `Missing table ${expected}`);
   }
   assert.equal(freshDb.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
   freshDb.close();
 
-  // 2. Stepwise upgrade 001 -> 002 -> 003 -> 004 with seeded data preserved
+  // 2. Stepwise upgrade 001 -> 002 -> 003 -> 004 -> 005 with seeded data preserved
   const upDb = new DatabaseSync(storePath(upgradeStore));
   upDb.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   applyMigrationFile(upDb, '001_initial.sql');
@@ -82,6 +82,8 @@ try {
     INSERT INTO image_jobs (id, principal_id, request_key, input, state, created_ms, provider, external_id, credit_held)
     VALUES ('job-003-live', ?, 'req-key-0000000002', '{"prompt":"test"}', 'processing', 1700000000001, 'comfyui', 'legacy-prompt', 1)
   `).run(principalId);
+  applyMigrationFile(upDb, '004_image_job_resolved_seed.sql');
+  upDb.prepare('INSERT INTO credits VALUES (?, ?, ?)').run(principalId, 12345, 870);
   upDb.close();
 
   runMigrate(upgradeStore);
@@ -111,6 +113,8 @@ try {
   storeSeed.run(0);
   assert.equal(afterUp.prepare("SELECT resolved_seed FROM image_jobs WHERE id = 'job-003-live'").get().resolved_seed, 0);
   storeSeed.run(Number.MAX_SAFE_INTEGER);
+  assert.equal(afterUp.prepare('SELECT balance FROM credits WHERE principal_id = ? AND period = 12345').get(principalId)?.balance, 870);
+  assert.equal(afterUp.prepare('SELECT count(*) AS n FROM credit_reservations').get()?.n, 0);
   assert.equal(afterUp.prepare('PRAGMA integrity_check').get()?.integrity_check, 'ok');
   assert.equal(afterUp.prepare('PRAGMA foreign_key_check').all().length, 0);
   afterUp.close();
@@ -127,6 +131,7 @@ try {
   assert.equal(restored.prepare("SELECT content FROM messages WHERE conversation_id = ?").get(convId)?.content, 'Hello from 001');
   assert.equal(restored.prepare("SELECT count(*) AS c FROM image_jobs").get()?.c, 2);
   assert.equal(restored.prepare("SELECT resolved_seed FROM image_jobs WHERE id = 'job-003-live'").get().resolved_seed, Number.MAX_SAFE_INTEGER);
+  assert.equal(restored.prepare('SELECT balance FROM credits WHERE principal_id = ?').get(principalId)?.balance, 870);
   restored.close();
 
   // 4. Checksum tampering detection
@@ -136,7 +141,7 @@ try {
   csDb.close();
   assert.throws(() => runMigrate(checksumStore), /Migracion aplicada con contenido distinto/);
 
-  console.log('Migration and backup verification passed: fresh, upgrade 001->002->003->004, idempotency, backup integrity, checksum guard.');
+  console.log('Migration and backup verification passed: fresh, upgrade 001->002->003->004->005, idempotency, backup integrity, checksum guard.');
 } finally {
   cleanup(freshStore);
   cleanup(upgradeStore);

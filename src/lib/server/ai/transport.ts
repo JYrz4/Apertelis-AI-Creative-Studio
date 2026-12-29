@@ -83,29 +83,34 @@ export async function* parseSSEData(response: Response, signal: AbortSignal): As
   const reader = response.body?.getReader();
   if (!reader) return;
   const decoder = new TextDecoder();
+  const fields: string[] = [];
   let buffer = "";
   try {
     while (true) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       const { value, done } = await reader.read();
+      signal.throwIfAborted();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       let newlineIndex = buffer.indexOf("\n");
       while (newlineIndex !== -1) {
+        signal.throwIfAborted();
         const line = buffer.slice(0, newlineIndex).replace(/\r$/, "");
         buffer = buffer.slice(newlineIndex + 1);
-        if (line.startsWith("data:")) {
-          const data = line.slice(5).trim();
+        if (line === "" && fields.length) {
+          const data = fields.join("\n").trim();
+          fields.length = 0;
           if (data) yield data;
+        } else if (line.startsWith("data:") || line === "data") {
+          fields.push(line.slice(5).replace(/^ /, ""));
         }
         newlineIndex = buffer.indexOf("\n");
       }
     }
     const remainder = (buffer + decoder.decode()).replace(/\r$/, "").trim();
-    if (remainder.startsWith("data:")) {
-      const data = remainder.slice(5).trim();
-      if (data) yield data;
-    }
+    if (remainder.startsWith("data:")) fields.push(remainder.slice(5).replace(/^ /, ""));
+    const data = fields.join("\n").trim();
+    if (data) yield data;
   } finally {
     void reader.cancel().catch(() => undefined);
   }
@@ -120,10 +125,12 @@ export async function* parseNDJSONLines(response: Response, signal: AbortSignal)
     while (true) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       const { value, done } = await reader.read();
+      signal.throwIfAborted();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       let newlineIndex = buffer.indexOf("\n");
       while (newlineIndex !== -1) {
+        signal.throwIfAborted();
         const line = buffer.slice(0, newlineIndex).trim();
         buffer = buffer.slice(newlineIndex + 1);
         if (line) {

@@ -13,7 +13,7 @@ import {
   requireConversation,
   saveTurnInTransaction,
 } from "../repositories/conversations";
-import { balance, chargeInTransaction, ensureCanAfford, refundHeld, reserveCredits, withCredits } from "../tokens";
+import { balance, chargeInTransaction, consumeHeldInTransaction, ensureCanAfford, refundHeld, releaseHeld, reserveCredits, withCredits } from "../tokens";
 
 export type ChatMode =
   | "general"
@@ -254,6 +254,7 @@ export function createSSEStream(
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   requestSignal.addEventListener("abort", onAbort, { once: true });
+  if (requestSignal.aborted) controller.abort();
 
   const stream = new ReadableStream<Uint8Array>({
     async start(streamController) {
@@ -312,6 +313,7 @@ export function streamChat(principal: Principal, input: ChatRequestInput, reques
   return createSSEStream(async (emit, signal) => {
     let completed = false;
     try {
+      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       emit("meta", {
         provider: ctx.provider.id,
         model: ctx.requestedModel ?? ctx.provider.defaultModel,
@@ -357,6 +359,7 @@ export function streamChat(principal: Principal, input: ChatRequestInput, reques
           const debit = chargeInTransaction(db, principal, "chat");
           if (!debit) throw new HttpError(402, "No tienes suficientes créditos");
         }
+        if (held) consumeHeldInTransaction(db, principal, held);
         const saved = saveTurnInTransaction(db, principal.id, input.conversationId, ctx.mode, ctx.message, content, {
           model: ctx.requestedModel ?? ctx.provider.defaultModel,
           systemPrompt: ctx.systemPrompt,
@@ -390,8 +393,9 @@ export function streamChat(principal: Principal, input: ChatRequestInput, reques
         },
       });
     } finally {
-      if (!completed && held) {
-        refundHeld(principal, held);
+      if (held) {
+        if (!completed) refundHeld(principal, held);
+        else releaseHeld(held);
       }
     }
   }, requestSignal);
