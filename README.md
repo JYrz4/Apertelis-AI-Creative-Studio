@@ -38,7 +38,7 @@ The scenic castle-and-valley hero is an original AI-generated illustration commi
   - Owner isolation across conversations, messages, attachments, images, jobs, and templates. This is a local operator-controlled service, not a multi-tenant deployment or encryption at rest.
   - CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy` headers.
   - Literal loopback validation (`127.0.0.1` / `[::1]`) and `redirect: "error"` on local AI servers (SSRF mitigation).
-  - Checksum-verified SQLite migrations (`001` → `002` → `003` → `004`), online atomic backups (`VACUUM INTO`), and transactional credit handling. New POSIX stores and backups use restricted permissions and reject linked storage files; Windows folder ACLs remain the operator’s responsibility.
+  - Checksum-verified SQLite migrations (`001` → `002` → `003` → `004` → `005`), online atomic backups (`VACUUM INTO`), and transactional credit handling. New POSIX stores and backups use restricted permissions and reject linked storage files; Windows folder ACLs remain the operator’s responsibility. Live synchronous credit reservations recover on the next authenticated balance/debit access after an owner process exits. An active owner renews its lease every 15 seconds (120-second expiry as a fallback for PID reuse or suspension); an expired request cannot save a free result. This assumes a same-host local SQLite store. Migration 005 cannot infer or refund credits lost by a pre-005 process; stop all older instances before upgrading.
   - Bounded multipart uploads and trusted request authority: the default local HTTP interface rejects untrusted host/origin combinations. Queued image jobs stay bound to the provider mode at submission.
   - Owner-authorized PNG previews/downloads omit text/EXIF/XMP, ICC and unrecognized ancillary metadata without recompressing pixels; the owner may explicitly retrieve the original with its metadata. This does not anonymize the visible image content. Newly generated outputs must decode as a valid, bounded still PNG before persistence and final charging; invalid results fail and return the reserved local credits.
   - See [local security boundaries](docs/LOCAL-SECURITY-BOUNDARIES.md) and [local privacy, backups and exports (ES)](docs/PRIVACIDAD-LOCAL.md).
@@ -238,7 +238,7 @@ The four links above are actual bundled, versioned JSON **ComfyUI API** graphs, 
 ```sh
 npm run lint                  # ESLint (0 errors, 0 warnings)
 npm run typecheck             # TypeScript strict check
-npm run db:verify-migrations  # Fresh, 001->002->003->004 upgrade, backup & checksum guard
+npm run db:verify-migrations  # Fresh, 001->002->003->004->005 upgrade, backup & checksum guard
 npm run db:backup             # Online atomic backup via VACUUM INTO
 npm run audit:licenses        # Dependency license inventory & strong-copyleft check
 npm run build                 # Production Next.js build

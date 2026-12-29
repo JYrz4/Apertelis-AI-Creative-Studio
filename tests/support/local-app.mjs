@@ -6,8 +6,7 @@ import { createServer } from 'node:net';
 import { request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export function localApp() {
-  const name = 'test-' + randomBytes(6).toString('hex');
+export function localApp(name = 'test-' + randomBytes(6).toString('hex')) {
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', LUMORA_AI_MODE: 'mock',
     LUMORA_CHAT_MODE: 'mock', LUMORA_IMAGE_MODE: 'mock', LUMORA_STORE: name, LUMORA_TRUSTED_ORIGIN: '',
     LUMORA_CHAT_PROVIDER: 'openrouter', LOCAL_CHAT_API_KEY: '', GROQ_API_KEY: '', GROQ_MODEL: '', GEMINI_API_KEY: '', GEMINI_MODEL: '', OPENROUTER_API_KEY: '', OPENROUTER_MODEL: '', COMFYUI_URL: 'http://127.0.0.1:8188' };

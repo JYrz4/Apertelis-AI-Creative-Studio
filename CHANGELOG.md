@@ -3,7 +3,7 @@
 ## 1.0.0-rc.2 - private corrective candidate (2026-12-29)
 
 - Preserve the original APT-301 correction; reject interrupted provider streams before saving turns or charging credits, respect cancellation within buffered transport chunks, and combine SSE data fields.
-- Windows regression and browser checks passed; release remains on hold pending recovery of a live-chat credit reservation after abrupt process termination.
+- Record live synchronous reservations atomically with the debit, recover abandoned reservations on first authenticated balance/debit access, and consume the reservation in the same transaction as result persistence. Provider cancellation and interrupted streams remain refundable; completed turns are not refunded after restart. Separate existing ComfyUI queue claims are unchanged.
 
 
 ## 1.0.0-rc.1 · initial public snapshot preparation (2026-12-26)
