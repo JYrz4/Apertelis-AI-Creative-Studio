@@ -2,7 +2,7 @@
 
 **Apertelis** is a self-hosted, local-first AI creative studio built with **Next.js 16**, **React 19**, **TypeScript**, and **SQLite** (`node:sqlite`). It brings together streaming chat, structured prompt engineering, persistent image-generation queues (ComfyUI), a private media & prompt library, and transparent provider diagnostics in one cohesive dark/light interface.
 
-> **Version:** `1.0.0-rc.1` (initial source release candidate) · **Manual en español:** [`docs/MANUAL-ES.md`](docs/MANUAL-ES.md)
+> **Version:** `1.0.0-rc.2` (private corrective candidate; not released) · **Manual en español:** [`docs/MANUAL-ES.md`](docs/MANUAL-ES.md)
 
 ![Apertelis Studio Dashboard](docs/capturas/inicio.webp)
 

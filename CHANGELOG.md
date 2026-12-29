@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.2 - private corrective candidate (2026-12-29)
+
+- Preserve the original APT-301 correction; reject interrupted provider streams before saving turns or charging credits, respect cancellation within buffered transport chunks, and combine SSE data fields.
+- Windows regression and browser checks passed; release remains on hold pending recovery of a live-chat credit reservation after abrupt process termination.
+
+
 ## 1.0.0-rc.1 · initial public snapshot preparation (2026-12-26)
 
 - Apply MIT to the project’s own source and associated documentation and retain upstream notices. Add concise provenance, development assistance credits and citation guidance.
