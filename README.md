@@ -2,7 +2,7 @@
 
 **Apertelis** is a self-hosted, local-first AI creative studio built with **Next.js 16**, **React 19**, **TypeScript**, and **SQLite** (`node:sqlite`). It brings together streaming chat, structured prompt engineering, persistent image-generation queues (ComfyUI), a private media & prompt library, and transparent provider diagnostics in one cohesive dark/light interface.
 
-> **Version:** `1.0.0-rc.2` (private corrective candidate; not released) · **Manual en español:** [`docs/MANUAL-ES.md`](docs/MANUAL-ES.md)
+> **Version:** `1.0.0-rc.2` ([public corrective prerelease](https://github.com/JYrz4/Apertelis-AI-Creative-Studio/releases/tag/v1.0.0-rc.2); source only) · **Manual en español:** [`docs/MANUAL-ES.md`](docs/MANUAL-ES.md)
 
 ![Apertelis Studio Dashboard](docs/capturas/inicio.webp)
 
@@ -93,13 +93,13 @@ npm start
 
 Open the same loopback URL.
 
-### Updating an earlier store (migration 004)
+### Updating an earlier store (migration 005)
 
-1. Stop all writers on the old installation. With its correct `LUMORA_STORE` and working directory, create a verified SQLite backup: `npm.cmd run db:backup -- lumora-pre-004-unique.sqlite` (Windows) or `npm run db:backup -- lumora-pre-004-unique.sqlite` (Linux/macOS). Choose an unused ASCII filename. Keep the backup intact under `.lumora/backups/` and record its SHA-256. Do not copy a running database while ignoring WAL/SHM.
+1. Stop all writers on the old installation. With its correct `LUMORA_STORE` and working directory, create a verified SQLite backup: `npm.cmd run db:backup -- lumora-pre-005-unique.sqlite` (Windows) or `npm run db:backup -- lumora-pre-005-unique.sqlite` (Linux/macOS). Choose an unused ASCII filename. Keep the backup intact under `.lumora/backups/` and record its SHA-256. Do not copy a running database while ignoring WAL/SHM.
 2. In a separate fresh extracted review folder, copy the verified backup to a **new, unused** `.lumora/revision-migrada.sqlite` path. Preserve the original and do not overwrite any existing store.
-3. Set `LUMORA_STORE=revision-migrada` in the same terminal (PowerShell: `$env:LUMORA_STORE = "revision-migrada"`), keep the modes in mock as above, and run `npm.cmd run db:migrate` (Windows) or `npm run db:migrate` (Linux/macOS) before starting. Migrations 001-004 are applied and verified by checksum. Review the copied records; if anything fails, stop and retain the original backup. Do not manually roll back the schema.
+3. Set `LUMORA_STORE=revision-migrada` in the same terminal (PowerShell: `$env:LUMORA_STORE = "revision-migrada"`), keep the modes in mock as above, and run `npm.cmd run db:migrate` (Windows) or `npm run db:migrate` (Linux/macOS) before starting. Migrations 001-005 are applied and verified by checksum. Review the copied records; if anything fails, stop and retain the original backup. Do not manually roll back the schema.
 
-This procedure does not modify or migrate an existing owner database unless you explicitly choose the copied-store migration above. The final functional candidate passed local installation, production build and focused HTTP tests on an isolated Windows profile with Node 24.24.0 and npm 11.21.3. GPU inference, external engines and native Windows browser GUI testing are outside those automated checks. This is not an installer or a guarantee for other Windows configurations.
+This procedure does not modify or migrate an existing owner database unless you explicitly choose the copied-store migration above. The published rc.2 release notes report a fresh offline installation, production build, browser E2E and focused recovery tests on Windows. The required toolchain is Node 24.24.0 and npm 11.21.3. Those automated checks do not establish real GPU inference, external-engine compatibility or manual Windows UI acceptance. This is not an installer or a guarantee for other Windows configurations.
 
 > **Honest Simulation Boundaries:** In the default `LUMORA_AI_MODE=mock` mode, chat responses and PNG outputs are synthetic placeholders explicitly badged as **Simulación offline**. They exercise the full SQLite persistence, streaming, queue, and security stack without pretending to be real model inference.
 
@@ -112,7 +112,7 @@ flowchart LR
   UI["Next.js 16 · React 19 · Zustand"] --> API["Route Handlers · Origin & Session Auth"]
   API --> SVC["Services (Chat SSE · Image Queue · Images)"]
   SVC --> REPO["Repositories (Conversations · Attachments · Prompts · Images)"]
-  REPO --> DB["SQLite (node:sqlite WAL · Migrations 001–004)"]
+  REPO --> DB["SQLite (node:sqlite WAL · Migrations 001–005)"]
   SVC --> AI["AI Provider Registry"]
   AI --> LLM["Mock · Groq · Gemini · OpenRouter · Ollama · OpenAI-compat"]
   AI --> IMG["Mock (sharp) · ComfyUI (BasePlate · FastPlate · Img2Img · Upscale)"]
@@ -247,7 +247,7 @@ npm run test:e2e              # Headless browser E2E (desktop & mobile, dark & l
 npm run bench                 # Representative studio latency benchmarks
 ```
 
-See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for measured results.
+See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for measured results. For a reproducible offline workflow with scoped HTTP evidence, see the [Spanish portfolio case study](docs/portfolio/CASE-STUDY-ES.md).
 
 ---
 
@@ -264,4 +264,4 @@ See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for measured results.
 
 Suggested citation (not an additional license condition):
 
-> JYrz4 (2026). *Apertelis — AI Creative Studio* (v1.0.0-rc.1) [Software]. https://github.com/JYrz4/Apertelis-AI-Creative-Studio
+> JYrz4 (2026). *Apertelis — AI Creative Studio* (v1.0.0-rc.2) [Software]. https://github.com/JYrz4/Apertelis-AI-Creative-Studio/releases/tag/v1.0.0-rc.2

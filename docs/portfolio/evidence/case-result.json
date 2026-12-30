@@ -1,0 +1,97 @@
+{
+  "release": "v1.0.0-rc.2",
+  "mode": "offline/mock",
+  "node": "v24.24.0",
+  "criteria": [
+    {
+      "name": "01 Entry point and clean mock session",
+      "result": "PASS",
+      "details": {
+        "htmlStatus": 200,
+        "startingLocalCredits": 100,
+        "chatSimulated": true,
+        "imageSimulated": true
+      }
+    },
+    {
+      "name": "02 SSE completion and persistent conversation",
+      "result": "PASS",
+      "details": {
+        "meta": true,
+        "deltaCount": 9,
+        "done": true,
+        "localCredits": 90,
+        "conversations": 1,
+        "simulated": true
+      }
+    },
+    {
+      "name": "03 Reusable Imagine template",
+      "result": "PASS",
+      "details": {
+        "title": "Observatorio de montaña",
+        "category": "imagine",
+        "tags": [
+          "portfolio-demo"
+        ]
+      }
+    },
+    {
+      "name": "04 Synthetic queue and idempotent retry",
+      "result": "PASS",
+      "details": {
+        "jobs": 1,
+        "images": 1,
+        "duplicateRequestSameJob": true,
+        "localCredits": 65,
+        "simulated": true,
+        "width": 1024,
+        "height": 1024,
+        "seed": 42,
+        "pngSha256": "8773930fd06894534406b60000e6dd79962547b5a43e8989e6d4591b102de324"
+      }
+    },
+    {
+      "name": "05 Owner-isolated gallery, template and conversation",
+      "result": "PASS",
+      "details": {
+        "favorite": true,
+        "tags": [
+          "portfolio-demo"
+        ],
+        "secondGuestImages": 0,
+        "secondGuestPrompts": 0,
+        "secondGuestConversations": 0,
+        "secondGuestImageStatus": 404,
+        "secondGuestPatchStatus": 404
+      }
+    },
+    {
+      "name": "06 Restart persistence",
+      "result": "PASS",
+      "details": {
+        "sameImage": true,
+        "samePngHash": true,
+        "templateCount": 1,
+        "conversationCount": 1,
+        "localCredits": 65,
+        "favorite": true,
+        "tags": [
+          "portfolio-demo"
+        ]
+      }
+    },
+    {
+      "name": "07 Provider diagnostics",
+      "result": "PASS",
+      "details": {
+        "chatSimulated": true,
+        "imageSimulated": true,
+        "apiKeyCount": 4,
+        "apiKeyValuesReturned": 0,
+        "configuredApiKeys": 0
+      }
+    }
+  ],
+  "limits": "Synthetic chat and PNG; not real model/GPU inference. HTTP entry point and API tested; not rendered UI, not manual Windows acceptance. Explicit mock mode; no independently captured network trace."
+}
